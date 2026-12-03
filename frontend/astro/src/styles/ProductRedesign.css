@@ -22,7 +22,10 @@
 .px-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--px-line); background: #fff; font-size: 1.3rem; cursor: pointer; }
 .px-prev { left: 14px; } .px-next { right: 14px; }
 .px-count, .px-zoom { position: absolute; bottom: 14px; font-size: .75rem; font-weight: 600; border-radius: 99px; padding: 5px 12px; }
-.px-count { left: 14px; background: var(--charcoal); color: #fff; }
+.px-count { top: 14px; left: 14px; bottom: auto; background: var(--charcoal); color: #fff; }
+/* Discount tag over the photo, bottom-left: same look as the shop card's. */
+.px-badge { position: absolute; left: 14px; bottom: 14px; z-index: 2; padding: 7px 12px; border-radius: 6px; background: var(--charcoal); color: #fff; font-family: var(--font-display); font-size: .95rem; font-weight: 600; line-height: 1; letter-spacing: .03em; white-space: nowrap; box-shadow: 0 6px 14px -6px rgba(32, 31, 33, .6); }
+.px-badge em { font-style: normal; color: var(--orange); margin-left: 2px; }
 .px-zoom { right: 14px; background: #fff; border: 1px solid var(--px-line); }
 .px-thumbs { display: flex; gap: 10px; margin-top: 12px; overflow-x: auto; }
 .px-thumbs button { flex: 0 0 76px; height: 76px; padding: 4px; background: #fbf9f5; border: 2px solid var(--px-line); border-radius: 12px; cursor: pointer; }
@@ -32,19 +35,29 @@
 /* Buy box */
 .px-buy { display: flex; flex-direction: column; gap: 14px; align-self: stretch; }
 .px-brand { font-family: var(--font-display); font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--orange-dark, var(--orange)); }
+/* Buy-box brand only: the biggest line in the column, above the product name.
+   The setup cards keep the small uppercase .px-brand above. */
+.px-buy > .px-brand { font-family: var(--font-body); font-weight: 800; font-size: clamp(1.6rem, 2.6vw, 2.2rem); line-height: 1; text-transform: none; letter-spacing: 0; color: var(--orange); }
 /* Name row on the product page. */
 .px-headline { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .px-title { flex: 0 1 auto; min-width: 0; font-size: clamp(1.85rem, 3.2vw, 2.5rem); line-height: 1.05; margin: 0; }
 .px-rating { font-size: .85rem; color: var(--stone-dark); text-decoration: none; }
-.px-price-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
-.px-price { font-family: var(--font-display); font-size: 2.2rem; font-weight: 700; color: var(--orange-dark, var(--orange)); }
-.px-was { color: #999; }
-.px-off { background: #dc2626; color: #fff; font-size: .75rem; font-weight: 700; padding: 3px 9px; border-radius: 6px; }
-.px-stock i { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block; }
-.px-stock { display: flex; align-items: center; gap: 8px; margin: 0; font-size: .88rem; color: var(--stone); }
-.px-stock i { margin-right: 0; }
-.px-stock-low { color: var(--orange-dark, var(--orange)); font-weight: 600; } .px-stock-low i { background: var(--orange); }
-.px-stock-out_of_stock { color: #dc2626; font-weight: 600; } .px-stock-out_of_stock i { background: #dc2626; }
+.px-price-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 12px; }
+.px-price { font-family: var(--font-display); font-size: clamp(2.6rem, 4vw, 3.4rem); font-weight: 700; line-height: 1; color: var(--ink); }
+.px-price-cur { font-family: var(--font-body); font-size: .95rem; font-weight: 600; letter-spacing: .04em; color: var(--stone); margin-right: 6px; }
+.px-was { color: var(--stone); font-size: 1.05rem; }
+.px-save { margin: -4px 0 0; font-size: .95rem; font-weight: 600; color: #1E7B4A; }
+
+/* Info rows: condition / stock / delivery, separated by hairlines. */
+.px-facts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--px-line); }
+.px-fact { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--px-line); font-size: .92rem; }
+.px-fact svg { flex: 0 0 auto; color: var(--stone-dark); }
+.px-fact b { font-weight: 600; color: var(--charcoal); }
+.px-fact span { margin-left: auto; text-align: right; color: var(--stone); }
+.px-fact-condition svg, .px-fact-condition b { color: var(--fact-color, var(--charcoal)); }
+.px-fact-stock.is-in svg, .px-fact-stock.is-in b { color: #1E7B4A; }
+.px-fact-stock.is-low svg, .px-fact-stock.is-low b { color: var(--orange-dark, var(--orange)); }
+.px-fact-stock.is-out svg, .px-fact-stock.is-out b { color: #dc2626; }
 
 .px-variants { display: flex; flex-wrap: wrap; gap: 8px; }
 .px-chip { border: 1.5px solid var(--px-line); border-radius: 8px; padding: 6px 12px; font-size: .85rem; background: #fff; }
@@ -141,22 +154,8 @@
 @media (max-width: 520px) {
   .px-actions { grid-template-columns: 1fr; }
   .px-grid { grid-template-columns: 1fr; }
-  .px-price { font-size: 1.8rem; }
+  .px-price { font-size: 2.4rem; }
+  .px-buy > .px-brand { font-size: 1.5rem; }
 }
 .px a:focus-visible, .px button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
-/* condition chip (moved here from Shop.css; the shop card uses .sp-facts now) */
-.condition-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  margin-top: 12px;
-  margin-bottom: 16px;
-  max-width: 100%;
-}

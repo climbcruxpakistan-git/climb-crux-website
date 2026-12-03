@@ -25,14 +25,24 @@ function ConditionIcon({ icon }) {
   )
 }
 
-function ConditionChip({ condition }) {
-  const cfg = CONDITION_CONFIG[condition]
-  if (!cfg) return null
+// Copied from Shop.jsx so the detail page's fact rows match the shop cards
+// without either page importing the other's component.
+function BoxIcon() {
   return (
-    <span className="condition-chip" style={{ background: cfg.bg, color: cfg.fg }}>
-      <ConditionIcon icon={cfg.icon} />
-      <span>{cfg.label}</span>
-    </span>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+      <path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" />
+    </svg>
+  )
+}
+
+function TruckIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 6h11v10H2zM13 10h4l4 3v3h-8" />
+      <circle cx="7" cy="18" r="2" />
+      <circle cx="17" cy="18" r="2" />
+    </svg>
   )
 }
 
@@ -258,8 +268,9 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
   // â”€â”€ Derived display data â”€â”€
   const paragraphs = descriptionParagraphs(product.description)
   // The spec table is filled only by the admin form; nothing is scraped from
-  // the description.
-  const specs = product.specifications || []
+  // the description. Rows the admin left half-empty are dropped, and an empty
+  // table hides the whole section.
+  const specs = (product.specifications || []).filter((s) => s?.key?.trim() && s?.value?.trim())
   const title = productTitle(product)
   const brandLabel = displayBrand(product.brand)
   const condition = normalizeCondition(product.condition) || normalizeCondition((product.features || []).find((f) => /^condition:/i.test(String(f || '')))?.replace(/^condition:\s*/i, '') || '')
@@ -269,7 +280,19 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
   const totalPrice = product.price * quantity
   const status = product.stockStatus || (product.inStock ? 'in_stock' : 'out_of_stock')
   const low = product.inStock && qty > 0 && qty <= (product.lowStockThreshold ?? 5)
-  const hasDiscount = product.compareAtPrice > product.price
+  // Either field can hold the old price: the shop card reads originalPrice too.
+  const compareAt = Number(product.compareAtPrice || product.originalPrice || 0)
+  const discount = compareAt > product.price ? Math.round((1 - product.price / compareAt) * 100) : 0
+  // "2-3 Days" reads as "2–3 days" in the delivery row.
+  const delivery = product.shipping?.deliveryTime
+    ? String(product.shipping.deliveryTime).replace(/-/g, '–').toLowerCase()
+    : ''
+  const conditionCfg = CONDITION_CONFIG[condition]
+  // The brand gets its own line above the name, so the <h1> shows the product
+  // type alone — the full title is still used by the breadcrumb and metadata.
+  const titleNoBrand = brandLabel && title.toLowerCase().startsWith(brandLabel.toLowerCase() + ' ')
+    ? title.slice(brandLabel.length).trim()
+    : title
   const goBuy = () => { window.location.href = `/shop/${id}/checkout/?qty=${quantity}` }
   // Built from `id` (not window.location) so the island also renders on the server.
   const wa = `https://wa.me/${WHATSAPP}?text=${encodeURIComponent(`Hi Climb Crux, I have a question about ${product.name} (${SITE_URL}/shop/${id}/)`)}`
@@ -299,6 +322,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
               onTouchStart={(e) => (touchStartX.current = touchEndX.current = e.touches[0].clientX)}
               onTouchMove={(e) => (touchEndX.current = e.touches[0].clientX)} onTouchEnd={onTouchEnd}>
               {allImages.length ? <img src={optimizeImage(allImages[activeImg])} alt={`${product.name} — image ${activeImg + 1}`} /> : <span className="px-noimg">No photo yet</span>}
+              {discount > 0 && <span className="px-badge">{discount}% <em>OFF</em></span>}
               {allImages.length > 1 && <>
                 <button className="px-arrow px-prev" aria-label="Previous image" onClick={(e) => { e.stopPropagation(); prevImage() }}>‹</button>
                 <button className="px-arrow px-next" aria-label="Next image" onClick={(e) => { e.stopPropagation(); nextImage() }}>›</button>
@@ -319,28 +343,40 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
 
           {/* â”€â”€ Buy box â”€â”€ */}
           <div className="px-buy">
-            {brandLabel && !title.toLowerCase().startsWith(brandLabel.toLowerCase()) && (
-              <span className="px-brand">{brandLabel}</span>
-            )}
-            {/* Name and badge share one non-wrapping row, so the badge always
-                sits on the same line as the product name. */}
+            {brandLabel && <span className="px-brand">{brandLabel}</span>}
+            {/* The brand line above already carries the brand, so this row is
+                just the product type. */}
             <div className="px-headline">
-              <h1 className="px-title">{title}</h1>
+              <h1 className="px-title">{titleNoBrand}</h1>
             </div>
             {reviewData.total > 0 && (
               <a className="px-rating" href="#reviews"><StarRating rating={reviewData.avgRating} size={16} /> {reviewData.avgRating} ({reviewData.total})</a>
             )}
             <div className="px-price-row">
-              <span className="px-price">PKR {product.price.toLocaleString()}</span>
-              {hasDiscount && <>
-                <s className="px-was">PKR {product.compareAtPrice.toLocaleString()}</s>
-                <span className="px-off">-{Math.round((1 - product.price / product.compareAtPrice) * 100)}%</span>
-              </>}
+              <span className="px-price"><span className="px-price-cur">PKR</span>{product.price.toLocaleString()}</span>
+              {discount > 0 && <s className="px-was">PKR {compareAt.toLocaleString()}</s>}
             </div>
-            <p className={`px-stock px-stock-${low ? 'low' : status}`}>
-              <i />{status === 'out_of_stock' ? 'Sold out' : low ? `Only ${qty} left` : 'In stock'}
-            </p>
-            {condition && <ConditionChip condition={condition} />}
+            {discount > 0 && <p className="px-save">You save PKR {(compareAt - product.price).toLocaleString()}</p>}
+
+            <ul className="px-facts">
+              {conditionCfg && (
+                <li className="px-fact px-fact-condition" style={{ '--fact-color': conditionCfg.fg }}>
+                  <ConditionIcon icon={conditionCfg.icon} />
+                  <b>{conditionCfg.label}</b>
+                </li>
+              )}
+              <li className={`px-fact px-fact-stock is-${status === 'out_of_stock' ? 'out' : low ? 'low' : 'in'}`}>
+                <BoxIcon />
+                <b>{status === 'out_of_stock' ? 'Sold out' : low ? `Only ${qty} left` : 'In stock'}</b>
+              </li>
+              {delivery && (
+                <li className="px-fact">
+                  <TruckIcon />
+                  <b>Delivery</b>
+                  <span>{delivery}</span>
+                </li>
+              )}
+            </ul>
             {product.variants?.length > 0 && (
               <div className="px-variants">
                 {product.variants.map((v, i) => (
