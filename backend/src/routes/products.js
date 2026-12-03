@@ -19,6 +19,15 @@ import {
 
 const router = Router()
 
+/** URL-safe slug for a product name, e.g. "Petzl Grigri+" → "petzl-grigri". */
+function slugify(value) {
+  return String(value || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+}
+
 const ALLOWED_CONDITIONS = new Set(['', 'Brand New', 'Almost New', 'Slightly Used', 'Used', 'Old'])
 function readCondition(body) {
   if (body.condition === undefined) return undefined

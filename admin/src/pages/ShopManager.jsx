@@ -69,6 +69,7 @@ export default function ShopManager() {
     seoTitle: '', metaDescription: '', canonicalUrl: '',
     featured: false, sortOrder: 0, status: 'published',
   })
+  const [saving, setSaving] = useState(false)
   const [uploadingMain, setUploadingMain] = useState(false)
   const [uploadingAdditional, setUploadingAdditional] = useState(false)
   const mainFileRef = useRef()
@@ -243,10 +244,17 @@ export default function ShopManager() {
     }
 
     if (editing !== 'new') data.id = editing
-    await saveProduct(data)
-    await reload()
-    setEditing(null)
-    addToast('Product saved', 'success')
+    setSaving(true)
+    try {
+      await saveProduct(data)
+      await reload()
+      setEditing(null)
+      addToast('Product saved', 'success')
+    } catch (err) {
+      addToast(err.message || 'Could not save product', 'error')
+    } finally {
+      setSaving(false)
+    }
   }
 
   async function handleDelete(id) {
@@ -894,7 +902,7 @@ export default function ShopManager() {
 
           {/* Actions bar */}
           <div className="editor-actions">
-            <button className="btn-admin btn-admin-primary" onClick={handleSave}>Save Product</button>
+            <button className="btn-admin btn-admin-primary" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save Product'}</button>
             <button className="btn-admin btn-admin-outline" onClick={() => setEditing(null)}>Cancel</button>
           </div>
         </Modal>
