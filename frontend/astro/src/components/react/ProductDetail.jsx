@@ -56,20 +56,15 @@ function StarRating({ rating, size = 20, interactive = false, onChange }) {
 function jsonParse(s) { try { return s ? JSON.parse(s) : null } catch { return null } }
 
 /**
- * Admin descriptions are free text: dashed "Label: value" lines, loose bullets,
- * and plain paragraphs. Split them so the page can show a spec table.
+ * Specifications come only from the admin spec table, so the description is
+ * shown whole: blank lines separate paragraphs and the single line breaks
+ * inside a block are kept by CSS (white-space: pre-line).
  */
-function parseDescription(text = '') {
-  const rows = [], bullets = [], intro = []
-  text.split('\n').map((l) => l.trim()).filter(Boolean).forEach((line) => {
-    const dashed = line.startsWith('-')
-    const clean = line.replace(/^-\s*/, '')
-    const m = clean.match(/^([^:]{2,40}):\s*(.+)$/)
-    if (m && (dashed || clean.length < 70)) rows.push({ key: m[1].trim(), value: m[2].trim().replace(/\.$/, '') })
-    else if (dashed) bullets.push(clean)
-    else intro.push(clean)
-  })
-  return { rows, bullets, intro }
+function descriptionParagraphs(text = '') {
+  return String(text || '')
+    .split(/\r?\n\s*\r?\n/)
+    .map((block) => block.trim())
+    .filter(Boolean)
 }
 
 /**
@@ -261,8 +256,10 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
   if (!product) return null
 
   // â”€â”€ Derived display data â”€â”€
-  const parsed = parseDescription(product.description)
-  const specs = product.specifications?.length ? product.specifications : parsed.rows
+  const paragraphs = descriptionParagraphs(product.description)
+  // The spec table is filled only by the admin form; nothing is scraped from
+  // the description.
+  const specs = product.specifications || []
   const title = productTitle(product)
   const brandLabel = displayBrand(product.brand)
   const condition = normalizeCondition(product.condition) || normalizeCondition((product.features || []).find((f) => /^condition:/i.test(String(f || '')))?.replace(/^condition:\s*/i, '') || '')
@@ -381,19 +378,18 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
         </div>
 
         {/* â”€â”€ Description (prose lines from the admin description) â”€â”€ */}
-        {parsed.intro.length > 0 && (
+        {paragraphs.length > 0 && (
           <div className="px-description">
             <h2>Description</h2>
-            {parsed.intro.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
+            {paragraphs.map((paragraph, i) => <p key={i}>{paragraph}</p>)}
           </div>
         )}
 
         {/* â”€â”€ Specifications â”€â”€ */}
-        {(specs.length > 0 || parsed.bullets.length > 0) && (
+        {specs.length > 0 && (
           <div className="px-specs">
             <h2>Specifications</h2>
-            {specs.length > 0 && <table><tbody>{specs.map((s, i) => <tr key={i}><th scope="row">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table>}
-            {parsed.bullets.length > 0 && <ul>{parsed.bullets.map((b, i) => <li key={i}>{b}</li>)}</ul>}
+            <table><tbody>{specs.map((s, i) => <tr key={i}><th scope="row">{s.key}</th><td>{s.value}</td></tr>)}</tbody></table>
           </div>
         )}
 

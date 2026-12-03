@@ -564,8 +564,8 @@
 
 .sp-card .sp-card-brandline { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 0 0 8px; }
 .sp-card .sp-card-brand {
-  font-family: inherit; font-size: 0.9rem; font-weight: 600;
-  letter-spacing: 0; text-transform: none; color: var(--orange);
+  font-family: inherit; font-size: 0.9rem; font-weight: 700;
+  letter-spacing: 0.02em; text-transform: none; color: var(--orange-dark);
 }
 
 /* reserve two lines so every card's price starts at the same height */
