@@ -593,7 +593,6 @@
 .sp-card .sp-card-price-main small { font-size: 1rem; margin-right: 5px; font-weight: 500; color: #8a8478; }
 .sp-card-price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .sp-card-price-old { font-size: 1rem; line-height: 1; color: #8a8478; text-decoration: line-through; white-space: nowrap; }
-.sp-card-save { font-size: 0.85rem; font-weight: 600; color: #1e7b4a; padding: 0; background: none; }
 
 /* buttons pinned to the bottom, equal size, same shape */
 .sp-card .sp-card-actions {
@@ -858,3 +857,24 @@
 .sp-stock-blue svg  { color: #2563eb; }
 
 .sp-card .sp-card-actions { margin-top: 0; padding-top: 16px; }
+
+/* ============================== TIGHTER CARD ============================== */
+
+/* shorter photo */
+.sp-card-media { aspect-ratio: 16 / 9; }
+
+/* tighter body */
+.sp-card-body { padding: 14px 18px 18px; }
+.sp-card .sp-card-brandline { margin: 0 0 4px; min-height: 0; }
+.sp-card .sp-card-title { font-size: 1.15rem; min-height: 2.3em; }
+.sp-card .sp-card-price { margin: 8px 0 12px; gap: 3px; min-height: 0; }
+.sp-card .sp-card-price-main { font-size: 1.6rem; }
+
+/* facts: condition, stock and delivery each get their own line */
+.sp-facts {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 11px 0; font-size: 0.9rem;
+}
+
+.sp-card .sp-card-actions { padding-top: 14px; gap: 10px; }
+.sp-card .sp-card-actions .btn { min-height: 44px; }

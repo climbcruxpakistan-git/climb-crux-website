@@ -138,7 +138,6 @@ function ProductCard({ product, saved, onToggleSave }) {
   const price = Number(product.price) || 0
   const originalPrice = Number(product.originalPrice || product.compareAtPrice || 0)
   const discount = originalPrice > price ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0
-  const saving = discount > 0 ? originalPrice - price : 0
 
   const available = stock.status !== 'out_of_stock'
   const href = `/shop/${product.id}/`
@@ -210,9 +209,6 @@ function ProductCard({ product, saved, onToggleSave }) {
             </span>
             {discount > 0 && <span className="sp-card-price-old">{money(originalPrice)}</span>}
           </div>
-          {discount > 0 && (
-            <span className="sp-card-save">You save {money(saving)}</span>
-          )}
         </div>
 
         {(() => {
