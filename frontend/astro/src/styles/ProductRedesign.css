@@ -46,7 +46,7 @@
 .px-price { font-family: var(--font-display); font-size: clamp(2.6rem, 4vw, 3.4rem); font-weight: 700; line-height: 1; color: var(--ink); }
 .px-price-cur { font-family: var(--font-body); font-size: .95rem; font-weight: 600; letter-spacing: .04em; color: var(--stone); margin-right: 6px; }
 .px-was { color: var(--stone); font-size: 1.05rem; }
-.px-save { margin: -4px 0 0; font-size: .95rem; font-weight: 600; color: #1E7B4A; }
+.px-save { margin: 0; font-size: .95rem; font-weight: 600; color: #1E7B4A; }
 
 /* Info rows: condition / stock / delivery, separated by hairlines. */
 .px-facts { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--px-line); }
@@ -91,7 +91,9 @@
 /* Description — prose from the admin description field */
 .px-description { margin-top: 40px; background: #fff; border: 1px solid var(--px-line); border-radius: 16px; padding: 24px; }
 .px-description h2 { font-size: 1.5rem; margin: 0 0 12px; }
-.px-description p { margin: 0 0 .8em; font-size: .95rem; line-height: 1.7; color: var(--stone-dark); white-space: pre-line; }
+/* The global body-copy cap (index.css p { max-width: 60ch }) leaves a third of
+   this full-width panel empty; fill it, keeping a cap for very wide screens. */
+.px-description p { max-width: 90ch; margin: 0 0 .8em; font-size: .95rem; line-height: 1.7; color: var(--stone-dark); white-space: pre-line; }
 .px-description p:last-child { margin-bottom: 0; }
 
 /* Specifications — full-width row under the buy box */
@@ -100,7 +102,9 @@
 .px-specs table { width: 100%; border-collapse: collapse; }
 .px-specs tr:nth-child(even) { background: #faf7f1; }
 .px-specs th, .px-specs td { text-align: left; padding: 12px 14px; font-size: .92rem; vertical-align: top; }
-.px-specs th { font-weight: 400; color: var(--stone-dark); width: 26%; } .px-specs td { font-weight: 600; }
+.px-specs th { font-weight: 400; color: var(--stone-dark); width: 40%; } .px-specs td { font-weight: 600; width: 60%; }
+/* Long spec keys wrap on phones, so the label column gets a little more room. */
+@media (max-width: 560px) { .px-specs th { width: 45%; } }
 .px-specs ul { margin: 14px 0 0; padding-left: 20px; line-height: 1.6; color: var(--stone-dark); font-size: .9rem; }
 
 /* Complete your setup */
