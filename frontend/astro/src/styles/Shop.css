@@ -545,9 +545,18 @@
   font-family: var(--font-display); font-size: 0.85rem; font-weight: 600;
   letter-spacing: 0.02em; text-transform: none; color: #fff; white-space: nowrap;
 }
-.sp-badge-sale { background: var(--orange); }
 .sp-badge-low { background: #b45309; }
 .sp-badge-featured { background: var(--charcoal); }
+
+.sp-discount-tag {
+  position: absolute; left: 12px; bottom: 12px; z-index: 2;
+  padding: 7px 12px; border-radius: 6px;
+  background: var(--charcoal);
+  font-family: var(--font-display); font-size: 0.95rem; font-weight: 600;
+  line-height: 1; letter-spacing: 0.03em; color: #fff; white-space: nowrap;
+  box-shadow: 0 6px 14px -6px rgba(32, 31, 33, 0.6);
+}
+.sp-discount-tag em { font-style: normal; color: var(--orange); margin-left: 2px; }
 
 .sp-save {
   position: absolute; top: 14px; right: 14px; z-index: 3; display: grid; place-items: center;
@@ -564,8 +573,8 @@
 
 .sp-card .sp-card-brandline { display: flex; align-items: center; gap: 8px; min-height: 20px; margin: 0 0 8px; }
 .sp-card .sp-card-brand {
-  font-family: inherit; font-size: 0.9rem; font-weight: 700;
-  letter-spacing: 0.02em; text-transform: none; color: var(--orange-dark);
+  font-family: inherit; font-size: 0.95rem; font-weight: 700;
+  letter-spacing: 0.02em; text-transform: none; color: var(--orange);
 }
 
 /* reserve two lines so every card's price starts at the same height */
@@ -577,43 +586,14 @@
 .sp-card .sp-card-title a:hover { color: var(--orange-dark); }
 
 .sp-card .sp-card-price {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px;
-  margin: 16px 0 0; padding: 0; min-height: 52px; min-width: 0;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  margin: 16px 0 0; padding: 0; min-height: 64px; min-width: 0;
 }
 .sp-card .sp-card-price-main { font-family: var(--font-display); font-size: 1.8rem; font-weight: 600; line-height: 1; color: var(--ink); white-space: nowrap; }
 .sp-card .sp-card-price-main small { font-size: 1rem; margin-right: 5px; font-weight: 500; color: #8a8478; }
-.sp-card-price-side { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; min-width: 0; }
-.sp-card-price-old { font-size: 0.85rem; line-height: 1; color: #9a958a; text-decoration: line-through; white-space: nowrap; }
-.sp-card-save { flex-shrink: 0; padding: 3px 9px; border-radius: 6px; font-size: 0.72rem; line-height: 1.3; background: #e6f4ec; font-weight: 600; color: #1e8e4e; white-space: nowrap; }
-
-.condition-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1;
-  white-space: nowrap;
-  margin-top: 12px;
-  margin-bottom: 16px;
-  max-width: 100%;
-}
-
-.sp-card .sp-stock {
-  display: flex; flex-wrap: nowrap; align-items: center; justify-content: space-between; gap: 12px;
-  margin: 20px 0 0; padding-top: 16px; border-top: 1px dashed #e8e0d2;
-  font-size: 0.82rem; font-weight: 500; color: #5d5a53;
-}
-.sp-stock-state { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
-.sp-stock-dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; background: #4ade80; }
-.sp-stock-in_stock .sp-stock-dot, .sp-stock-in .sp-stock-dot { background: #4ade80; }
-.sp-stock-low_stock .sp-stock-dot, .sp-stock-low .sp-stock-dot { background: #f5b84b; }
-.sp-stock-out_of_stock .sp-stock-dot, .sp-stock-out .sp-stock-dot { background: #dc2626; }
-.sp-stock-backorder .sp-stock-dot { background: #f5b84b; }
-.sp-ship { display: inline-flex; align-items: center; gap: 7px; margin: 0; white-space: nowrap; font-weight: 500; color: #5d5a53; }
-.sp-ship svg { color: var(--orange); flex-shrink: 0; }
+.sp-card-price-row { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.sp-card-price-old { font-size: 1rem; line-height: 1; color: #8a8478; text-decoration: line-through; white-space: nowrap; }
+.sp-card-save { font-size: 0.85rem; font-weight: 600; color: #1e7b4a; padding: 0; background: none; }
 
 /* buttons pinned to the bottom, equal size, same shape */
 .sp-card .sp-card-actions {
@@ -857,3 +837,24 @@
     display: none;
   }
 }
+
+/* ============================== CARD FACTS ============================== */
+
+.sp-facts {
+  list-style: none; margin: auto 0 0; padding: 14px 0;
+  display: flex; flex-direction: column; gap: 10px;
+  border-top: 1px solid #e8e0d2; border-bottom: 1px solid #e8e0d2;
+  font-size: 0.95rem;
+}
+.sp-fact { display: flex; align-items: center; gap: 10px; color: var(--ink); }
+.sp-fact svg { flex-shrink: 0; color: var(--fact-color, var(--charcoal)); }
+.sp-fact b { font-weight: 600; }
+.sp-fact span { margin-left: auto; color: #6b675f; font-weight: 500; }
+
+/* stock icon colour by state */
+.sp-stock-green svg { color: #1e7b4a; }
+.sp-stock-amber svg { color: #b45309; }
+.sp-stock-red svg   { color: #dc2626; }
+.sp-stock-blue svg  { color: #2563eb; }
+
+.sp-card .sp-card-actions { margin-top: 0; padding-top: 16px; }

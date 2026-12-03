@@ -71,6 +71,15 @@ function TruckIcon() {
   )
 }
 
+function BoxIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+      <path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" />
+    </svg>
+  )
+}
+
 function CartIcon() {
   return (
     <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -91,17 +100,6 @@ function ConditionIcon({ icon }) {
   )
   return (
     <svg {...common}><path d="M20 12a8 8 0 1 1-2.6-5.9" /><path d="M20 4v5h-5" /></svg>
-  )
-}
-
-function ConditionChip({ condition }) {
-  const cfg = CONDITION_CONFIG[condition]
-  if (!cfg) return null
-  return (
-    <span className="condition-chip" style={{ background: cfg.bg, color: cfg.fg }}>
-      <ConditionIcon icon={cfg.icon} />
-      <span>{cfg.label}</span>
-    </span>
   )
 }
 
@@ -162,10 +160,14 @@ function ProductCard({ product, saved, onToggleSave }) {
           )}
         </a>
         <div className="sp-card-badges">
-          {discount > 0 && <span className="sp-badge sp-badge-sale">-{discount}%</span>}
           {stock.status === 'low_stock' && <span className="sp-badge sp-badge-low">Low stock</span>}
           {product.featured && discount === 0 && <span className="sp-badge sp-badge-featured">Featured</span>}
         </div>
+        {discount > 0 && (
+          <span className="sp-discount-tag">
+            {discount}% <em>OFF</em>
+          </span>
+        )}
         <button
           type="button"
           className={`sp-save ${saved ? 'is-saved' : ''}`}
@@ -201,33 +203,51 @@ function ProductCard({ product, saved, onToggleSave }) {
         </h3>
 
         <div className="sp-card-price">
-          <span className="sp-card-price-main">
-            <small>PKR</small>
-            {price.toLocaleString('en-PK')}
-          </span>
+          <div className="sp-card-price-row">
+            <span className="sp-card-price-main">
+              <small>PKR</small>
+              {price.toLocaleString('en-PK')}
+            </span>
+            {discount > 0 && <span className="sp-card-price-old">{money(originalPrice)}</span>}
+          </div>
           {discount > 0 && (
-            <span className="sp-card-price-side">
-              <span className="sp-card-price-old">{money(originalPrice)}</span>
-              <span className="sp-card-save">Save {saving.toLocaleString('en-PK')}</span>
-            </span>
+            <span className="sp-card-save">You save {money(saving)}</span>
           )}
         </div>
 
-        <ConditionChip condition={condition} />
-
-        <div className={`sp-stock sp-stock-${stock.tone}`}>
-          <span className="sp-stock-state">
-            <span className="sp-stock-dot" aria-hidden="true" />
-            {stock.label}
-            {stock.quantity !== null && stock.status === 'low_stock' ? ` · ${stock.quantity} left` : ''}
-          </span>
-          {(product.shipping?.deliveryTime || product.shipping?.freeShipping) && (
-            <span className="sp-ship">
-              <TruckIcon />
-              {product.shipping.freeShipping ? 'Free delivery' : `Delivers in ${product.shipping.deliveryTime}`}
-            </span>
-          )}
-        </div>
+        {(() => {
+          const cfg = CONDITION_CONFIG[condition]
+          const ship = product.shipping || {}
+          const delivery = ship.freeShipping
+            ? 'Free'
+            : ship.deliveryTime
+              ? String(ship.deliveryTime).replace(/-/g, '–').toLowerCase()
+              : ''
+          return (
+            <ul className="sp-facts">
+              {cfg && (
+                <li className="sp-fact" style={{ '--fact-color': cfg.fg }}>
+                  <ConditionIcon icon={cfg.icon} />
+                  <b>{cfg.label}</b>
+                </li>
+              )}
+              <li className={`sp-fact sp-stock-${stock.tone}`}>
+                <BoxIcon />
+                <b>
+                  {stock.label}
+                  {stock.quantity !== null && stock.status === 'low_stock' ? ` · ${stock.quantity} left` : ''}
+                </b>
+              </li>
+              {delivery && (
+                <li className="sp-fact">
+                  <TruckIcon />
+                  <b>Delivery</b>
+                  <span>{delivery}</span>
+                </li>
+              )}
+            </ul>
+          )
+        })()}
 
         <div className="sp-card-actions">
           <a className="btn btn-outline sp-card-view" href={href}>View</a>

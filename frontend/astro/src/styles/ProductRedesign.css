@@ -144,3 +144,19 @@
   .px-price { font-size: 1.8rem; }
 }
 .px a:focus-visible, .px button:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+
+/* condition chip (moved here from Shop.css; the shop card uses .sp-facts now) */
+.condition-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  margin-top: 12px;
+  margin-bottom: 16px;
+  max-width: 100%;
+}
