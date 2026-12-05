@@ -5,10 +5,16 @@
  * Usage (from frontend/astro):
  *   npm run validate:feed
  *   FEED_API_URL=https://example.com/api/products npm run validate:feed
+ *   npm run validate:feed -- --simulate-skus
+ *
+ * `--simulate-skus` assigns a synthetic SIM-<id> SKU in memory to products that
+ * lack one, so the expected feed after the SKU backfill can be reviewed before
+ * the database is touched. It never writes to the API or the database.
  *
  * The script validates only items that made it into the feed. Excluded products
  * are reported separately so missing SKUs/conditions remain visible without
- * making the validation itself fail.
+ * making the validation itself fail. Items sharing an identical title are
+ * reported as warnings.
  */
 import {
   GOOGLE_PRODUCT_CATEGORY,
@@ -17,7 +23,10 @@ import {
   PLACEHOLDER_BRANDS,
   buildFeedResult,
   canonicalProductUrl,
+  findDuplicateTitles,
 } from '../src/lib/merchantFeed.js'
+
+const SIMULATE_SKUS = process.argv.includes('--simulate-skus')
 
 const API_URL =
   process.env.FEED_API_URL ||
@@ -47,6 +56,16 @@ function mapProducts(raw) {
   })
 }
 
+/** Dry-run stand-in for the SKU backfill: deterministic, in memory only. */
+function simulateSkus(products) {
+  return products.map((product) => {
+    if (!product || typeof product !== 'object') return product
+    if (String(product.sku || '').trim()) return product
+    const id = String(product.id || product._id || '')
+    return { ...product, sku: `SIM-${id.slice(-8).toUpperCase()}` }
+  })
+}
+
 async function main() {
   const response = await fetch(API_URL, { signal: AbortSignal.timeout(30_000) })
   if (!response.ok) {
@@ -57,7 +76,8 @@ async function main() {
   if (!Array.isArray(raw)) throw new Error('API did not return an array')
 
   const products = mapProducts(raw)
-  const { items, excluded } = buildFeedResult(products)
+  const feedProducts = SIMULATE_SKUS ? simulateSkus(products) : products
+  const { items, excluded } = buildFeedResult(feedProducts)
 
   const errors = []
   const warnings = []
@@ -65,7 +85,7 @@ async function main() {
   const seenLower = new Map()
   const productsBySku = new Map()
 
-  for (const product of products) {
+  for (const product of feedProducts) {
     const sku = String(product?.sku || '').trim()
     if (sku) productsBySku.set(sku, product)
   }
@@ -168,6 +188,10 @@ async function main() {
     }
   }
 
+  for (const group of findDuplicateTitles(items)) {
+    warnings.push(`duplicate title "${group.title}" shared by: ${group.ids.join(', ')}`)
+  }
+
   const reasonCounts = new Map()
   for (const entry of excluded) {
     for (const reason of entry.reasons) {
@@ -179,6 +203,10 @@ async function main() {
   const needsIdentifiers = items.filter((item) => item.needsIdentifiers)
 
   console.log(`API: ${API_URL}`)
+  if (SIMULATE_SKUS) {
+    const filled = feedProducts.filter((p, i) => p?.sku !== products[i]?.sku).length
+    console.log(`SKUs simulated in memory for ${filled} product(s): SIM-<last 8 of _id> (dry run, nothing written)`)
+  }
   console.log(`Products fetched: ${products.length}`)
   console.log(`Feed items: ${items.length}`)
   console.log(`Excluded: ${excluded.length}`)

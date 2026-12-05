@@ -7,8 +7,13 @@
  * Rules:
  * - g:id is the SKU exactly as stored (case preserved); products without a SKU
  *   are excluded and reported.
+ * - g:link is the same /shop/<_id>/ URL the sitemap and internal links use,
+ *   unless the admin set seo.canonicalUrl.
  * - Draft and archived products are excluded.
  * - Placeholder brands never enter the title or g:brand.
+ * - g:title is brand + name, plus the item colour when the catalogue has one,
+ *   so near-identical products stay distinguishable. Condition and promo words
+ *   never enter the title.
  * - Condition is required: missing/unrecognised conditions are excluded, never
  *   defaulted to new.
  * - identifier_exists=no is only for used items or items with no real brand
@@ -20,8 +25,10 @@ import { normalizeCondition } from './conditions.js'
 
 export const SITE_URL = 'https://www.climbcruxpakistan.com'
 
-// Google product taxonomy 2021-09-21:
-// Sporting Goods > Outdoor Recreation > Climbing
+// Google product taxonomy (taxonomy-with-ids.en-US.txt, version 2021-09-21),
+// line 4855:
+//   7059 - Sporting Goods > Outdoor Recreation > Climbing
+// Source: https://www.google.com/basepages/producttype/taxonomy-with-ids.en-US.txt
 export const GOOGLE_PRODUCT_CATEGORY = '7059'
 
 export const MAX_TITLE = 150
@@ -112,11 +119,44 @@ export function feedBrand(product) {
   return displayBrand(raw)
 }
 
-function feedTitle(product, brand) {
+/**
+ * Colour(s) from the catalogue. The admin stores colour as a specification
+ * (“Color: White, Ash Grey”); a top-level `color` field is accepted too.
+ * Google wants multiple colours separated by a slash.
+ */
+export function feedColor(product) {
+  const direct = String(product?.color || '').trim()
+  const spec = (Array.isArray(product?.specifications) ? product.specifications : [])
+    .find((entry) => /^colou?r$/i.test(String(entry?.key || '').trim()))
+  // Admin notes such as "(Different Variants)" are not colours.
+  const raw = (direct || String(spec?.value || '').trim()).replace(/\s*\([^)]*\)/g, ' ')
+  if (!raw.trim()) return ''
+
+  const colors = raw
+    .split(/[,/+&]/)
+    .map((value) => value.replace(/\s+/g, ' ').trim())
+    .filter(Boolean)
+  const unique = []
+  for (const color of colors) {
+    if (!unique.some((seen) => seen.toLowerCase() === color.toLowerCase())) {
+      unique.push(color)
+    }
+  }
+  return unique.join('/').slice(0, 100)
+}
+
+function feedTitle(product, brand, color) {
   const name = String(product?.name || '').trim()
   if (!name) return ''
-  if (!brand) return name.slice(0, MAX_TITLE)
-  return productTitle({ ...product, brand }).slice(0, MAX_TITLE)
+  let title = brand ? productTitle({ ...product, brand }) : name
+
+  // Append the first colour unless the name already carries it ("Simond Blue
+  // Rock Climbing Helmet"), so colours never repeat in a title.
+  const firstColor = color.split('/')[0]
+  if (firstColor && !title.toLowerCase().includes(firstColor.toLowerCase())) {
+    title = `${title} ${firstColor}`
+  }
+  return title.slice(0, MAX_TITLE)
 }
 
 function feedAvailability(product) {
@@ -153,13 +193,17 @@ function feedImages(product) {
   return [...new Set(urls)]
 }
 
-/** Canonical URL used by the product page's `<link rel="canonical">`. */
+/**
+ * Product URL used by the sitemap and every internal link: /shop/<_id>/.
+ * An admin-set seo.canonicalUrl always wins. The slug is only a fallback; the
+ * /shop/<slug>/ alias is not linked from the site or the sitemap.
+ */
 export function canonicalProductUrl(product) {
   const explicit = String(product?.seo?.canonicalUrl || '').trim()
   if (explicit) return absoluteUrl(explicit)
 
   // The API client maps `_id` to `id`; accept `_id` too for raw API responses.
-  const handle = String(product?.slug || product?.id || product?._id || '').trim()
+  const handle = String(product?.id || product?._id || product?.slug || '').trim()
   if (!handle) return ''
   return `${SITE_URL}/shop/${encodeURIComponent(handle)}/`
 }
@@ -200,6 +244,7 @@ function itemXml(item) {
     `      <g:product_type>${xmlEscape(item.productType)}</g:product_type>`
   )
 
+  if (item.color) lines.push(`      <g:color>${xmlEscape(item.color)}</g:color>`)
   if (item.brand) lines.push(`      <g:brand>${xmlEscape(item.brand)}</g:brand>`)
   if (item.gtin) lines.push(`      <g:gtin>${xmlEscape(item.gtin)}</g:gtin>`)
   if (item.mpn) lines.push(`      <g:mpn>${xmlEscape(item.mpn)}</g:mpn>`)
@@ -262,7 +307,8 @@ export function buildFeedResult(products) {
     }
 
     const brand = feedBrand(product)
-    const title = feedTitle(product, brand)
+    const color = feedColor(product)
+    const title = feedTitle(product, brand, color)
     if (!title) {
       excluded.push({ id: sku, productId, name, reasons: ['missing title'] })
       continue
@@ -292,6 +338,7 @@ export function buildFeedResult(products) {
       condition: condition.value,
       googleProductCategory: GOOGLE_PRODUCT_CATEGORY,
       productType,
+      color,
       brand,
       gtin,
       mpn,
@@ -301,6 +348,23 @@ export function buildFeedResult(products) {
   }
 
   return { items, excluded }
+}
+
+/**
+ * Items that share an identical g:title. Google treats them as near-duplicate
+ * listings, so callers surface them as warnings.
+ */
+export function findDuplicateTitles(items) {
+  const byTitle = new Map()
+  for (const item of items || []) {
+    const title = String(item?.title || '').trim()
+    if (!title) continue
+    if (!byTitle.has(title)) byTitle.set(title, [])
+    byTitle.get(title).push(String(item?.id || ''))
+  }
+  return [...byTitle]
+    .filter(([, ids]) => ids.length > 1)
+    .map(([title, ids]) => ({ title, ids }))
 }
 
 /** Convenience wrapper for callers that only need the feed items. */
