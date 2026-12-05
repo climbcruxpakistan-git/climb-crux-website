@@ -101,4 +101,8 @@ const productSchema = new mongoose.Schema({
 
 }, { timestamps: true })
 
+// SKU is unique (case-insensitive) and non-empty. The partial unique index is
+// created by scripts/create-product-sku-index.js after the SKU backfill, so it
+// is deliberately NOT declared here — Mongoose would auto-create it on startup.
+
 export default mongoose.model('Product', productSchema)

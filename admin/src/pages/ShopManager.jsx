@@ -202,8 +202,8 @@ export default function ShopManager() {
   }
 
   async function handleSave() {
-    if (!form.name || !form.price) {
-      addToast('Name and price are required', 'error')
+    if (!form.name || !form.price || !String(form.sku || '').trim()) {
+      addToast('Name, price and SKU are required', 'error')
       return
     }
 
@@ -212,7 +212,7 @@ export default function ShopManager() {
     const data = {
       name: form.name,
       slug: form.slug,
-      sku: form.sku,
+      sku: String(form.sku || '').trim(),
       gtin: form.gtin,
       mpn: form.mpn,
       brand: form.brand,
@@ -450,9 +450,9 @@ export default function ShopManager() {
         <h4 style={{ fontSize: '0.78rem', color: 'var(--stone)', margin: '0 0 10px', textTransform: 'uppercase', letterSpacing: '0.06em' }}>Stock</h4>
         <div className="admin-form-row">
           <div className="admin-field">
-            <label>SKU</label>
-            <input value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="e.g. PTZ-GR-001" />
-            <span className="field-hint">Internal product code — never shown to customers.</span>
+            <label>SKU *</label>
+            <input required value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} placeholder="e.g. PTZ-GR-001" />
+            <span className="field-hint">Required — used as the Google Merchant Center product ID.</span>
           </div>
           <div className="admin-field">
             <label>Stock Quantity</label>
