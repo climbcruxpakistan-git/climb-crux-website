@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build && node scripts/generate-sitemap.mjs",
+    "validate:feed": "node scripts/validate-merchant-feed.mjs",
     "preview": "astro preview"
   },
   "dependencies": {
