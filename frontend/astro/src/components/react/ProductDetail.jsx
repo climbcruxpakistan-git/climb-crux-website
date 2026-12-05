@@ -55,7 +55,7 @@ function StarRating({ rating, size = 20, interactive = false, onChange }) {
           <span key={i} className={`pd-star pd-star-${fill} ${interactive ? 'pd-star-interactive' : ''}`}
             style={{ fontSize: size }} onClick={() => interactive && onChange?.(i)}
             role={interactive ? 'button' : undefined} aria-label={interactive ? `${i} star` : undefined}>
-            {fill === 'empty' ? 'â˜†' : 'â˜…'}
+            {fill === 'empty' ? '☆' : '★'}
           </span>
         )
       })}
@@ -265,7 +265,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
   if (loading) return <section className="section"><div className="wrap" style={{ textAlign: 'center', padding: '60px 20px' }}><p>Loading product…</p></div></section>
   if (!product) return null
 
-  // â”€â”€ Derived display data â”€â”€
+  // ── Derived display data ──
   const paragraphs = descriptionParagraphs(product.description)
   // The spec table is filled only by the admin form; nothing is scraped from
   // the description. Rows the admin left half-empty are dropped, and an empty
@@ -316,7 +316,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
         </nav>
 
         <div className={`px-top ${allImages.length > 1 ? 'has-thumbs' : ''}`}>
-          {/* â”€â”€ Gallery â”€â”€ */}
+          {/* ── Gallery ── */}
           <div className="px-gallery">
             <div className="px-stage" onClick={() => setZoomOpen(true)}
               onTouchStart={(e) => (touchStartX.current = touchEndX.current = e.touches[0].clientX)}
@@ -341,7 +341,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
             )}
           </div>
 
-          {/* â”€â”€ Buy box â”€â”€ */}
+          {/* ── Buy box ── */}
           <div className="px-buy">
             {brandLabel && <span className="px-brand">{brandLabel}</span>}
             {/* The brand line above already carries the brand, so this row is
@@ -391,7 +391,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
               {product.inStock && (
                 <div className="px-qty-row">
                   <div className="px-qty">
-                    <button onClick={() => setQuantity(Math.max(1, quantity - 1))} disabled={quantity <= 1} aria-label="Decrease quantity">âˆ’</button>
+                    <button onClick={() => setQuantity(Math.max(1, quantity - 1))} disabled={quantity <= 1} aria-label="Decrease quantity">−</button>
                     <span>{quantity}</span>
                     <button onClick={() => setQuantity(Math.min(maxQty, quantity + 1))} disabled={quantity >= maxQty} aria-label="Increase quantity">+</button>
                   </div>
@@ -413,7 +413,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
           </div>
         </div>
 
-        {/* â”€â”€ Description (prose lines from the admin description) â”€â”€ */}
+        {/* ── Description (prose lines from the admin description) ── */}
         {paragraphs.length > 0 && (
           <div className="px-description">
             <h2>Description</h2>
@@ -421,7 +421,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
           </div>
         )}
 
-        {/* â”€â”€ Specifications â”€â”€ */}
+        {/* ── Specifications ── */}
         {specs.length > 0 && (
           <div className="px-specs">
             <h2>Specifications</h2>
@@ -429,7 +429,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
           </div>
         )}
 
-        {/* â”€â”€ Complete your setup â”€â”€ */}
+        {/* ── Complete your setup ── */}
         {related.length > 0 && (
           <div className="px-setup">
             <h2>Complete your setup <small>Gear that goes with this product</small></h2>
@@ -451,7 +451,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
           </div>
         )}
 
-      {/* â”€â”€ Reviews (unchanged markup/classes) â”€â”€ */}
+      {/* ── Reviews (unchanged markup/classes) ── */}
       <div id="reviews" style={{ marginTop: 64 }}>
         <h2 className="pd-section-title">Customer Reviews</h2>
         {reviewData.total > 0 ? (
@@ -463,7 +463,7 @@ export default function ProductDetail({ id, initialProduct, initialAllProducts, 
               <div className="pd-reviews-distribution">
                 {[5, 4, 3, 2, 1].map((s) => (
                   <div key={s} className="pd-reviews-bar-row">
-                    <span className="pd-reviews-bar-label">{s}â˜…</span>
+                    <span className="pd-reviews-bar-label">{s}★</span>
                     <div className="pd-reviews-bar-track"><div className="pd-reviews-bar-fill" style={{ width: `${(reviewData.distribution[s - 1] / reviewData.total) * 100}%` }} /></div>
                     <span className="pd-reviews-bar-count">{reviewData.distribution[s - 1]}</span>
                   </div>
