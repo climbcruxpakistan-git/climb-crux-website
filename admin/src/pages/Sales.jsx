@@ -52,12 +52,15 @@ function paymentBadge(status) {
   return <span className={`badge ${meta.color}`}>{meta.label}</span>
 }
 
-/** Suggested decline reasons (kept in sync with backend ORDER_DECLINE_REASONS). */
+/**
+ * Suggested decline reasons (kept in sync with backend ORDER_DECLINE_REASONS).
+ * 'other' is not offered as a one-click option — the free-text box below the
+ * list lets the admin write any reason they want instead.
+ */
 const DECLINE_REASONS = [
   { value: 'payment_not_received', label: 'Payment Not Received' },
   { value: 'incorrect_amount', label: 'Incorrect Payment Amount' },
   { value: 'invalid_screenshot', label: 'Invalid Payment Screenshot' },
-  { value: 'other', label: 'Other' },
 ]
 
 /** Fulfilment stages an admin can move a confirmed order through. */
@@ -497,8 +500,9 @@ export default function Sales() {
       {declining && (
         <Modal title={`Decline — ${declining.order_number || 'Order'}`} onClose={() => setDeclining(null)}>
           <p style={{ margin: '0 0 16px', color: '#666', fontSize: '0.85rem', lineHeight: 1.6 }}>
-            Choose a reason — the customer will receive it in the decline email. The order will be
-            declined and the payment marked as failed.
+            Pick a quick reason, or write your own below — the customer receives exactly what you
+            choose in the decline email and PDF. The order will be declined and the payment marked
+            as failed.
           </p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {DECLINE_REASONS.map((r) => (
@@ -514,22 +518,26 @@ export default function Sales() {
             ))}
           </div>
           <div className="admin-field" style={{ marginTop: 14 }}>
-            <label>Or type a custom reason</label>
-            <input
+            <label>Or write your own reason</label>
+            <textarea
               value={declineOther}
               onChange={(e) => setDeclineOther(e.target.value)}
+              rows={3}
+              maxLength={200}
               placeholder="e.g. Transfer came from a different account…"
+              style={{ resize: 'vertical' }}
             />
-            {declineOther.trim() && (
-              <button
-                className="btn-admin btn-admin-sm btn-admin-danger"
-                style={{ marginTop: 8 }}
-                onClick={() => handleDecline(declining, declineOther.trim())}
-                disabled={acting}
-              >
-                Decline with this reason
-              </button>
-            )}
+            <p className="cell-muted" style={{ margin: '6px 0 0', fontSize: '0.72rem' }}>
+              The customer sees exactly these words in the decline email and PDF · {declineOther.trim().length}/200
+            </p>
+            <button
+              className="btn-admin btn-admin-sm btn-admin-danger"
+              style={{ marginTop: 8 }}
+              onClick={() => handleDecline(declining, declineOther.trim())}
+              disabled={acting || !declineOther.trim()}
+            >
+              {acting ? 'Declining…' : 'Decline with this reason'}
+            </button>
           </div>
           <button className="btn-admin btn-admin-outline" style={{ marginTop: 10 }} onClick={() => setDeclining(null)} disabled={acting}>
             Cancel

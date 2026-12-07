@@ -325,6 +325,62 @@ function bookingMethodLabel(method) {
 }
 
 /**
+ * Field/section drawing helpers shared by the booking and order PDFs, so both
+ * documents render their detail columns identically.
+ */
+function makeSectionDrawer(doc, fonts) {
+  const fieldHeight = (field, width) => {
+    if (field.pill) return 28
+    doc.font(fonts.medium).fontSize(12.5)
+    return 10 + doc.heightOfString(field.value, { width })
+  }
+
+  const drawField = (x, yTop, width, field) => {
+    doc.fillColor(LABEL_GRAY).font(fonts.medium).fontSize(7.5)
+      .text(field.label.toUpperCase(), x, yTop, { width, characterSpacing: 0.7 })
+    if (field.pill) {
+      doc.font(fonts.bold).fontSize(8.5)
+      const pillWidth = doc.widthOfString(field.pill) + 22
+      const pillHeight = 18
+      const pillTop = yTop + 10
+      doc.roundedRect(x, pillTop, pillWidth, pillHeight, 9).fill(field.color)
+      const pillTextTop = pillTop + (pillHeight - doc.currentLineHeight()) / 2
+      doc.fillColor('#ffffff').font(fonts.bold).fontSize(8.5)
+        .text(field.pill, x, pillTextTop, { width: pillWidth, align: 'center' })
+    } else {
+      doc.fillColor(INK).font(fonts.medium).fontSize(12.5)
+        .text(field.value, x, yTop + 10, { width })
+    }
+  }
+
+  const sectionHeight = (section, width) => {
+    let height = 27 // title + rule + first-field offset
+    section.fields.forEach((field, index) => {
+      height += fieldHeight(field, width)
+      if (index < section.fields.length - 1) height += 11
+    })
+    return height
+  }
+
+  const drawSection = (x, yTop, width, section) => {
+    doc.rect(x, yTop + 3, 5, 10).fill(ORANGE)
+    doc.fillColor(INK).font(fonts.bold).fontSize(10)
+      .text(section.title, x + 12, yTop, { width: width - 12, characterSpacing: 0.3 })
+    const ruleY = yTop + 18
+    doc.moveTo(x, ruleY).lineTo(x + width, ruleY).lineWidth(0.8).strokeColor(RULE).stroke()
+    let fieldY = yTop + 27
+    section.fields.forEach((field, index) => {
+      drawField(x, fieldY, width, field)
+      fieldY += fieldHeight(field, width)
+      if (index < section.fields.length - 1) fieldY += 11
+    })
+    return fieldY
+  }
+
+  return { fieldHeight, drawField, sectionHeight, drawSection }
+}
+
+/**
  * Build a branded booking PDF — attached to the customer's confirmation and
  * decline emails, and rendered for the pending review too.
  *
@@ -532,53 +588,7 @@ export function generateBookingPdf(booking, { status = 'pending', sessionType = 
       }
     }
 
-    const fieldHeight = (field, width) => {
-      if (field.pill) return 28
-      doc.font(fonts.medium).fontSize(12.5)
-      return 10 + doc.heightOfString(field.value, { width })
-    }
-
-    const drawField = (x, yTop, width, field) => {
-      doc.fillColor(LABEL_GRAY).font(fonts.medium).fontSize(7.5)
-        .text(field.label.toUpperCase(), x, yTop, { width, characterSpacing: 0.7 })
-      if (field.pill) {
-        doc.font(fonts.bold).fontSize(8.5)
-        const pillWidth = doc.widthOfString(field.pill) + 22
-        const pillHeight = 18
-        const pillTop = yTop + 10
-        doc.roundedRect(x, pillTop, pillWidth, pillHeight, 9).fill(field.color)
-        const pillTextTop = pillTop + (pillHeight - doc.currentLineHeight()) / 2
-        doc.fillColor('#ffffff').font(fonts.bold).fontSize(8.5)
-          .text(field.pill, x, pillTextTop, { width: pillWidth, align: 'center' })
-      } else {
-        doc.fillColor(INK).font(fonts.medium).fontSize(12.5)
-          .text(field.value, x, yTop + 10, { width })
-      }
-    }
-
-    const sectionHeight = (section, width) => {
-      let height = 27 // title + rule + first-field offset
-      section.fields.forEach((field, index) => {
-        height += fieldHeight(field, width)
-        if (index < section.fields.length - 1) height += 11
-      })
-      return height
-    }
-
-    const drawSection = (x, yTop, width, section) => {
-      doc.rect(x, yTop + 3, 5, 10).fill(ORANGE)
-      doc.fillColor(INK).font(fonts.bold).fontSize(10)
-        .text(section.title, x + 12, yTop, { width: width - 12, characterSpacing: 0.3 })
-      const ruleY = yTop + 18
-      doc.moveTo(x, ruleY).lineTo(x + width, ruleY).lineWidth(0.8).strokeColor(RULE).stroke()
-      let fieldY = yTop + 27
-      section.fields.forEach((field, index) => {
-        drawField(x, fieldY, width, field)
-        fieldY += fieldHeight(field, width)
-        if (index < section.fields.length - 1) fieldY += 11
-      })
-      return fieldY
-    }
+    const { sectionHeight, drawSection } = makeSectionDrawer(doc, fonts)
 
     const leftSections = [
       { title: 'BOOKING DETAILS', fields: bookingFields },
@@ -691,23 +701,53 @@ function orderMethodLabel(method) {
  *   pass compress:false to keep content streams readable (debugging / smoke tests)
  * @returns {Promise<Buffer>}
  */
+/**
+ * Build a branded equipment-order PDF — attached to the customer's payment-
+ * received, order-confirmed and order-declined emails.
+ *
+ * Layout mirrors the booking PDF so both documents read as one family: a dark
+ * hero band with the logo, title and status column; a three-column key-details
+ * strip; order/payment sections on the left and customer/verification sections
+ * on the right; and a full-bleed footer on the last page. Every section is
+ * measured before it is drawn, so a field is never split across a page break.
+ *
+ * @param {object} order — ProductOrder document
+ * @param {{ status?: 'pending'|'verification'|'confirmed'|'declined', compress?: boolean }} [opts]
+ *   pass compress:false to keep content streams readable (debugging / smoke tests)
+ * @returns {Promise<Buffer>}
+ */
 export function generateOrderPdf(order, { status = 'pending', compress = true } = {}) {
   return new Promise((resolve, reject) => {
-    const doc = new PDFDocument({ size: 'A4', compress, margins: { top: 48, bottom: 48, left: 50, right: 50 } })
+    // Margins are 0 so the header/footer bands can bleed to the page edges;
+    // content padding is applied manually with PAD below.
+    const doc = new PDFDocument({ size: 'A4', compress, margins: { top: 48, bottom: 0, left: 0, right: 0 } })
     const chunks = []
     doc.on('data', (c) => chunks.push(c))
     doc.on('end', () => resolve(Buffer.concat(chunks)))
     doc.on('error', reject)
 
-    const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right
-    const twoColX = doc.page.margins.left + pageWidth / 2
+    const fonts = registerBookingFonts(doc)
+    const pageWidth = doc.page.width
+    const pageHeight = doc.page.height
+    const PAD = 48
+    const contentWidth = pageWidth - PAD * 2
+    const COL_GAP = 30
+    const columnW = (contentWidth - COL_GAP) / 2
+    const rightColumnX = PAD + columnW + COL_GAP
+    const FOOTER_HEIGHT = 85
+    const CONTENT_BOTTOM = pageHeight - FOOTER_HEIGHT - 14
+    const PAGE_TOP = doc.page.margins.top
+
+    const quantity = String(order.quantity || 1)
+    const orderDate = formatDateDDMMYYYY(order.created_at) || formatDateDDMMYYYY(order.approval_date)
+    const unitPrice = order.product_price || 0
 
     const statusTitle = status === 'confirmed'
       ? 'Order Confirmed'
       : status === 'declined'
         ? 'Order Declined'
         : status === 'verification'
-          ? 'Payment Received – Under Verification'
+          ? 'Payment Received \u2013 Under Verification'
           : 'Equipment Order'
     const statusLabel = status === 'confirmed'
       ? 'CONFIRMED'
@@ -716,114 +756,189 @@ export function generateOrderPdf(order, { status = 'pending', compress = true } 
         : status === 'verification'
           ? 'PENDING VERIFICATION'
           : 'PAYMENT PENDING'
+    const statusColor = status === 'confirmed' ? ORANGE : status === 'declined' ? RED : AMBER
 
-    /* ── Header (hero band) ── */
-    const bandTop = 40
-    const bandHeight = 150
-    doc.rect(doc.page.margins.left, bandTop, pageWidth, bandHeight).fill(DARK)
+    /* ── 1. Header band ── */
+    const bandHeight = 130
+    doc.rect(0, 0, pageWidth, bandHeight).fill(INK)
+    doc.rect(0, bandHeight, pageWidth, 5).fill(ORANGE)
 
-    // Brand (left side)
-    const leftX = doc.page.margins.left + 22
-    const leftW = pageWidth / 2 - 34
-    doc.fillColor('#ffffff').font('Helvetica-Bold').fontSize(21)
-      .text('CLIMB CRUX', leftX, 58, { width: leftW })
-    doc.font('Helvetica').fontSize(10).fillColor('#b8b8b8')
-      .text('Islamabad\u2019s Premier Rock Climbing Club', leftX, 88, { width: leftW })
-    doc.font('Helvetica-Bold').fontSize(13).fillColor(ORANGE)
-      .text(statusTitle, leftX, 116, { width: leftW })
-
-    // Key information (right side, aligned label/value pairs) — the column is
-    // inset from the band's right edge so long values are never clipped or
-    // running off the side of the black header.
-    const rightX = twoColX + 16
-    const rightW = pageWidth / 2 - 34
-    let rx = 56
-    const heroLabel = (small, big, color = '#ffffff') => {
-      doc.fillColor('#b8b8b8').font('Helvetica').fontSize(7.5).text(small, rightX, rx, { width: rightW, align: 'right' })
-      doc.fillColor(color).font('Helvetica-Bold').fontSize(11).text(big, rightX, rx + 13, { width: rightW, align: 'right' })
-    }
-    heroLabel('ORDER ID', clean(order.order_number))
-    rx += 32
-    heroLabel('STATUS', statusLabel, ORANGE)
-    rx += 32
-    heroLabel('ORDERED', clean(formatDateDDMMYYYY(order.created_at) || formatDateDDMMYYYY(order.approval_date)))
-
-    // Orange accent bar across the bottom of the band
-    doc.rect(doc.page.margins.left, bandTop + bandHeight - 4, pageWidth, 4).fill(ORANGE)
-
-    let y = bandTop + bandHeight + 22
-
-    function ensureSpace(needed) {
-      if (y + needed > doc.page.height - 60) {
-        doc.addPage()
-        y = doc.page.margins.top
+    const logoHeight = 86
+    const logoX = 34
+    let logoWidth = 0
+    if (fs.existsSync(BOOKING_LOGO_PATH)) {
+      try {
+        const logo = doc.openImage(BOOKING_LOGO_PATH)
+        logoWidth = (logoHeight * logo.width) / logo.height
+        doc.image(BOOKING_LOGO_PATH, logoX, (bandHeight - logoHeight) / 2, { height: logoHeight })
+      } catch (err) {
+        logoWidth = 0
+        console.warn('[pdf] Booking logo could not be loaded:', err.message)
       }
     }
 
-    function sectionTitle(title) {
-      ensureSpace(30)
-      doc.fillColor(DARK).font('Helvetica-Bold').fontSize(11).text(title, doc.page.margins.left, y, { width: pageWidth })
-      y = doc.y + 8
-      doc.moveTo(doc.page.margins.left, y).lineTo(doc.page.margins.left + pageWidth, y).lineWidth(1).strokeColor(ORANGE).stroke()
-      y += 10
+    const headerTextX = logoX + (logoWidth ? logoWidth + 16 : 0)
+    const dividerX = pageWidth - 200
+    const headerTextWidth = dividerX - 16 - headerTextX
+    // A long title ("Payment Received – Under Verification") shrinks to fit the
+    // two lines available between the logo and the status column.
+    let titleSize = 24
+    doc.font(fonts.bold).fontSize(titleSize)
+    while (titleSize > 15 && doc.heightOfString(statusTitle, { width: headerTextWidth }) > 56) {
+      titleSize -= 1
+      doc.fontSize(titleSize)
+    }
+    doc.fillColor('#ffffff').font(fonts.bold).fontSize(titleSize)
+      .text(statusTitle, headerTextX, 38, { width: headerTextWidth })
+    const titleBottom = doc.y
+    doc.fillColor('#b4b4ba').font(fonts.regular).fontSize(11.5)
+      .text('Islamabad\u2019s Premier Rock Climbing Club', headerTextX, Math.max(78, titleBottom + 6), { width: headerTextWidth })
+
+    // Right-hand status column (divider + STATUS / ORDERED)
+    doc.moveTo(dividerX, 30).lineTo(dividerX, 100).lineWidth(1).strokeColor('#484848').stroke()
+    const statusX = dividerX + 18
+    const statusWidth = pageWidth - 34 - statusX
+    let headerY = 34
+    doc.fillColor('#8b8b91').font(fonts.medium).fontSize(7.5)
+      .text('STATUS', statusX, headerY, { width: statusWidth, characterSpacing: 1 })
+    headerY += 11
+    const statusSize = doc.font(fonts.bold).fontSize(13).widthOfString(statusLabel) + 16 <= statusWidth ? 13 : 10
+    doc.font(fonts.bold).fontSize(statusSize)
+    const statusTextHeight = doc.heightOfString(statusLabel, { width: statusWidth - 16 })
+    doc.circle(statusX + 3.5, headerY + statusSize * 0.55, 3.5).fill(statusColor)
+    doc.fillColor(statusColor).font(fonts.bold).fontSize(statusSize)
+      .text(statusLabel, statusX + 16, headerY, { width: statusWidth - 16 })
+    headerY += statusTextHeight + 12
+    doc.fillColor('#8b8b91').font(fonts.medium).fontSize(7.5)
+      .text('ORDERED', statusX, headerY, { width: statusWidth, characterSpacing: 1 })
+    headerY += 12
+    doc.fillColor('#ffffff').font(fonts.bold).fontSize(13)
+      .text(orderDate || '—', statusX, headerY, { width: statusWidth })
+
+    /* ── 2. Key details strip ── */
+    const stripTop = bandHeight + 5
+    const stripLabelY = stripTop + 24
+    const stripValueY = stripLabelY + 13
+    const stripSubY = stripValueY + 27
+    const stripBottom = stripSubY + 22
+    const columnThird = contentWidth / 3
+    const col1X = PAD
+    const col2X = PAD + columnThird
+    const col3X = PAD + columnThird * 2
+    const innerPad = 16
+
+    const stripLabel = (text, x) => {
+      doc.fillColor(LABEL_GRAY).font(fonts.medium).fontSize(7.5)
+        .text(text, x, stripLabelY, { width: columnThird - innerPad, characterSpacing: 0.8 })
+    }
+    doc.moveTo(col2X, stripLabelY - 4).lineTo(col2X, stripSubY + 14).lineWidth(1).strokeColor(RULE).stroke()
+    doc.moveTo(col3X, stripLabelY - 4).lineTo(col3X, stripSubY + 14).lineWidth(1).strokeColor(RULE).stroke()
+
+    stripLabel('ORDER ID', col1X)
+    doc.fillColor(ORANGE).font(fonts.bold).fontSize(21)
+      .text(clean(order.order_number), col1X, stripValueY, { width: columnThird - innerPad })
+
+    stripLabel('ORDER DATE', col2X + innerPad)
+    doc.fillColor(INK).font(fonts.bold).fontSize(16)
+      .text(orderDate || '—', col2X + innerPad, stripValueY, { width: columnThird - innerPad })
+    doc.fillColor('#6f6f75').font(fonts.regular).fontSize(10.5)
+      .text(`${quantity} item${quantity === '1' ? '' : 's'}`, col2X + innerPad, stripSubY, { width: columnThird - innerPad })
+
+    stripLabel('TOTAL PRICE', col3X + innerPad)
+    doc.fillColor(INK).font(fonts.bold).fontSize(16)
+      .text(`PKR ${(order.total_amount || 0).toLocaleString()}`, col3X + innerPad, stripValueY, { width: columnThird - innerPad })
+    doc.fillColor('#6f6f75').font(fonts.regular).fontSize(10.5)
+      .text(`PKR ${unitPrice.toLocaleString()} each`, col3X + innerPad, stripSubY, { width: columnThird - innerPad })
+
+    doc.moveTo(PAD, stripBottom).lineTo(pageWidth - PAD, stripBottom).lineWidth(0.8).strokeColor(RULE).stroke()
+
+    /* ── 3. Detail sections ── */
+    const { sectionHeight, drawSection } = makeSectionDrawer(doc, fonts)
+
+    const orderFields = [
+      { label: 'Order Date', value: orderDate || '—' },
+      { label: 'Product', value: clean(order.product_name) },
+      { label: 'Quantity', value: quantity },
+      { label: 'Unit Price', value: `PKR ${unitPrice.toLocaleString()}` },
+    ]
+
+    const customerFields = [
+      { label: 'Full Name', value: clean(order.customer_name) },
+      { label: 'Email', value: clean(order.customer_email) },
+      { label: 'Phone', value: clean(order.customer_phone) },
+      { label: 'Delivery Address', value: clean(order.customer_address) },
+    ]
+
+    const paymentStatusText = status === 'confirmed'
+      ? 'Paid'
+      : status === 'declined'
+        ? 'Failed'
+        : orderPaymentStatusLabel(order.payment_status)
+    const paymentStatusColor = status === 'confirmed' ? GREEN : status === 'declined' ? RED : AMBER
+    const paymentFields = [
+      { label: 'Payment Method', value: orderMethodLabel(order.payment_method) },
+      { label: 'Payment Status', pill: paymentStatusText, color: paymentStatusColor },
+    ]
+
+    const verificationSource = status === 'confirmed'
+      ? order.approval_date
+      : status === 'declined'
+        ? order.rejection_date
+        : ''
+    const verificationLabel = status === 'confirmed' ? 'Verified On' : 'Reviewed On'
+    let verificationSection = null
+    if ((status === 'confirmed' || status === 'declined') && verificationSource) {
+      const full = formatDateTimeDDMMYYYY(verificationSource)
+      const split = String(full).match(/^(.*?)\s*\((Pakistan Standard Time)\)$/)
+      const fields = split
+        ? [{ label: verificationLabel, value: split[1] }, { label: 'Time Zone', value: split[2] }]
+        : [{ label: verificationLabel, value: full }]
+      if (status === 'declined') fields.push({ label: 'Reason', value: clean(order.decline_reason) })
+      verificationSection = {
+        title: status === 'confirmed' ? 'VERIFICATION' : 'REVIEW',
+        fields,
+      }
     }
 
-    function row(labelText, value) {
-      ensureSpace(18)
-      const valueText = clean(value)
-      doc.font('Helvetica').fontSize(9.5).fillColor(GRAY).text(labelText, doc.page.margins.left, y, { width: twoColX - doc.page.margins.left - 10 })
-      doc.fillColor(DARK).text(valueText, twoColX + 10, y, { width: pageWidth / 2 - 10 })
-      y = Math.max(y + 16, doc.y + 4)
+    const leftSections = [
+      { title: 'ORDER DETAILS', fields: orderFields },
+      { title: 'PAYMENT DETAILS', fields: paymentFields },
+    ]
+    const rightSections = [{ title: 'CUSTOMER DETAILS', fields: customerFields }]
+    if (verificationSection) rightSections.push(verificationSection)
+
+    // Draw the two columns row by row: each row advances past the taller of the
+    // two sections, so neither column clips the other and no field is split.
+    let y = stripBottom + 30
+    const rowCount = Math.max(leftSections.length, rightSections.length)
+    for (let i = 0; i < rowCount; i++) {
+      const left = leftSections[i]
+      const right = rightSections[i]
+      const leftHeight = left ? sectionHeight(left, columnW) : 0
+      const rightHeight = right ? sectionHeight(right, columnW) : 0
+      const rowHeight = Math.max(leftHeight, rightHeight)
+      if (y + rowHeight > CONTENT_BOTTOM) {
+        doc.addPage()
+        y = PAGE_TOP
+      }
+      if (left) drawSection(PAD, y, columnW, left)
+      if (right) drawSection(rightColumnX, y, columnW, right)
+      y += rowHeight + 24
     }
 
-    function box(title, rows) {
-      sectionTitle(title)
-      for (const [k, v] of rows) row(k, v)
-      y += 4
-    }
+    /* ── 4. Footer (last page only) ── */
+    const footerTop = pageHeight - FOOTER_HEIGHT
+    const footerTitle = status === 'confirmed'
+      ? 'Thank you for your order. See you on the rocks!'
+      : 'Questions? Contact Team Climb Crux.'
+    const footerContact = `climbcruxpakistan.com \u2022 climbcruxpakistan@gmail.com \u2022 ${WHATSAPP_DISPLAY}`
+    doc.rect(0, footerTop, pageWidth, FOOTER_HEIGHT).fill(INK)
+    doc.rect(0, footerTop, pageWidth, 3).fill(ORANGE)
+    doc.fillColor('#ffffff').font(fonts.bold).fontSize(12)
+      .text(footerTitle, 0, footerTop + 30, { width: pageWidth, align: 'center' })
+    doc.fillColor('#bebec4').font(fonts.regular).fontSize(9.5)
+      .text(footerContact, 0, footerTop + 52, { width: pageWidth, align: 'center' })
 
-    /* ── Order details ── */
-    box('ORDER DETAILS', [
-      ['Order ID', order.order_number],
-      ['Order Date', formatDateDDMMYYYY(order.created_at)],
-      ['Product', order.product_name],
-      ['Quantity', String(order.quantity || 1)],
-      ['Unit Price', `PKR ${(order.product_price || 0).toLocaleString()}`],
-      ['Total Amount', `PKR ${(order.total_amount || 0).toLocaleString()}`],
-    ])
-
-    /* ── Customer details ── */
-    box('CUSTOMER DETAILS', [
-      ['Full Name', order.customer_name],
-      ['Email', order.customer_email],
-      ['Phone', order.customer_phone],
-      ['Shipping Address', order.customer_address],
-    ])
-
-    /* ── Payment details ── */
-    box('PAYMENT DETAILS', [
-      ['Payment Method', orderMethodLabel(order.payment_method)],
-      ['Payment Status', status === 'confirmed'
-        ? 'Paid'
-        : status === 'declined'
-          ? 'Failed'
-          : orderPaymentStatusLabel(order.payment_status)],
-    ])
-
-    if (status === 'confirmed' && order.approval_date) {
-      box('VERIFICATION', [
-        ['Verified On', formatDateDDMMYYYY(order.approval_date)],
-      ])
-    }
-    if (status === 'declined') {
-      box('REVIEW', [
-        ['Reviewed On', formatDateDDMMYYYY(order.rejection_date)],
-        ['Reason', order.decline_reason],
-      ])
-    }
-
-    // No per-page footer here — the status is already shown in the hero band
-    // (a footer below the bottom margin previously produced blank pages).
     doc.end()
   })
 }

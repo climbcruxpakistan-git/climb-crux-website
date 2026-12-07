@@ -1,8 +1,11 @@
 /**
  * Order confirmation email — sent to the customer after an administrator
  * verifies their payment screenshot and confirms the equipment order.
+ *
+ * Design mirrors the booking-approved email (dark ticket card, large greeting,
+ * plain contact line) so the shop and session flows read as one family.
  */
-import { renderEmailLayout, referenceBox, statusChip, escapeHtml, summaryTable, whatsappLink } from './emailLayout.js'
+import { renderEmailLayout, ticketCard, escapeHtml, summaryTable, whatsappLink } from './emailLayout.js'
 
 const STATUS = 'Confirmed'
 
@@ -29,19 +32,21 @@ export function orderConfirmedEmail({ order, whatsapp = '' }) {
     ['Status', STATUS],
   ]
 
+  const firstName = (order.customer_name || 'there').split(' ')[0]
+
   const html = renderEmailLayout({
     headerTitle: 'Order Confirmed',
-    headerSubtitle: 'Your payment has been verified 🧗',
-    greeting: `Hi ${escapeHtml((order.customer_name || 'there').split(' ')[0])},`,
+    headerSubtitle: 'Your payment has been verified',
     bodyHtml: `
-      <p style="margin:0 0 6px;font-size:14px;color:#444;line-height:1.7">
-        Great news — your payment has been <strong>verified</strong> and your
-        equipment order is now <strong>confirmed</strong>. We'll update you as
-        your order moves towards pickup or delivery.
+      <p style="margin:0 0 12px;font-size:24px;font-weight:700;color:#1c1c1c">Hi ${escapeHtml(firstName)},</p>
+      <p style="margin:0 0 6px;font-size:16px;color:#5f5f64;line-height:1.7">
+        Great news — your payment has been <strong style="color:#1c1c1c">verified</strong> and your
+        <strong style="color:#1c1c1c">${escapeHtml(order.product_name || 'equipment')}</strong> order is now
+        <strong style="color:#e85d0f">confirmed</strong>. We'll update you as your order moves towards
+        pickup or delivery.
       </p>
-      ${referenceBox('Order ID', reference)}
-      ${statusChip(STATUS)}
-      <div style="margin:18px 0 4px;font-size:12px;font-weight:800;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Order summary</div>
+      ${ticketCard({ label: 'Order ID', number: reference, status: STATUS })}
+      <div style="margin:18px 0 4px;font-size:12px;font-weight:700;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Order summary</div>
       ${summaryTable(rows)}
       <p style="margin:18px 0 0;font-size:14px;color:#444;line-height:1.7">
         A <strong>PDF copy of your confirmed order</strong> has been attached
