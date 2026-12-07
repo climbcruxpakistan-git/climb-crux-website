@@ -2,8 +2,11 @@
  * Order payment-received email — the FIRST customer email in the equipment
  * order flow. Sent only after the customer uploads their payment screenshot
  * (never on order placement). Confirms the payment is under verification.
+ *
+ * Design mirrors the booking-request email (dark reference card, large
+ * greeting, plain contact line) so the shop and session flows read as one family.
  */
-import { renderEmailLayout, referenceBox, statusChip, escapeHtml, summaryTable, whatsappLink } from './emailLayout.js'
+import { renderEmailLayout, requestCard, escapeHtml, summaryTable, whatsappLink } from './emailLayout.js'
 
 const STATUS = 'Under Verification'
 
@@ -30,20 +33,21 @@ export function orderPaymentReceivedEmail({ order, whatsapp = '' }) {
     ['Status', STATUS],
   ]
 
+  const firstName = (order.customer_name || 'there').split(' ')[0]
+
   const html = renderEmailLayout({
-    headerTitle: 'Payment Received — Under Verification',
+    headerTitle: 'Payment Received',
     headerSubtitle: 'Your payment is being reviewed by our team',
-    greeting: `Hi ${escapeHtml((order.customer_name || 'there').split(' ')[0])},`,
     bodyHtml: `
-      <p style="margin:0 0 6px;font-size:14px;color:#444;line-height:1.7">
-        Thank you for your equipment order! We have <strong>received your
-        payment</strong> and it is now <strong>under verification</strong> by
-        the Climb Crux team. You will receive a confirmation email as soon as
-        your payment is verified.
+      <p style="margin:0 0 12px;font-size:24px;font-weight:700;color:#1c1c1c">Hi ${escapeHtml(firstName)},</p>
+      <p style="margin:0 0 6px;font-size:16px;color:#5f5f64;line-height:1.7">
+        Thank you for your equipment order! We have
+        <strong style="color:#1c1c1c">received your payment</strong> and it is now
+        <strong style="color:#e85d0f">under verification</strong> by the Climb Crux team.
+        You'll receive an email as soon as it is verified.
       </p>
-      ${referenceBox('Order ID', reference)}
-      ${statusChip(STATUS)}
-      <div style="margin:18px 0 4px;font-size:12px;font-weight:800;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Order summary</div>
+      ${requestCard({ label: 'Order ID', number: reference })}
+      <div style="margin:18px 0 4px;font-size:12px;font-weight:700;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Order summary</div>
       ${summaryTable(rows)}
       <p style="margin:18px 0 0;font-size:14px;color:#444;line-height:1.7">
         A <strong>PDF copy of your order</strong> has been attached to this

@@ -1,8 +1,11 @@
 /**
  * Order decline email — sent to the customer when an administrator cannot
  * approve their payment. Includes the reason the admin selected/entered.
+ *
+ * Design mirrors the booking-declined email (dark ticket card, large greeting,
+ * plain contact line) so the shop and session flows read as one family.
  */
-import { renderEmailLayout, referenceBox, statusChip, escapeHtml, summaryTable, whatsappLink } from './emailLayout.js'
+import { renderEmailLayout, ticketCard, escapeHtml, summaryTable, whatsappLink } from './emailLayout.js'
 
 const STATUS = 'Declined'
 
@@ -44,26 +47,28 @@ export function orderDeclinedEmail({ order, reason = '', whatsapp = '' }) {
     ['Status', STATUS],
   ]
 
+  const firstName = (order.customer_name || 'there').split(' ')[0]
+
   const html = renderEmailLayout({
     headerTitle: 'Order Declined',
     headerSubtitle: 'An update on your equipment order',
-    greeting: `Hi ${escapeHtml((order.customer_name || 'there').split(' ')[0])},`,
     bodyHtml: `
-      <p style="margin:0 0 6px;font-size:14px;color:#444;line-height:1.7">
-        Unfortunately, we were unable to verify the payment for your order, so
-        it has been <strong>declined</strong>.
+      <p style="margin:0 0 12px;font-size:24px;font-weight:700;color:#1c1c1c">Hi ${escapeHtml(firstName)},</p>
+      <p style="margin:0 0 6px;font-size:16px;color:#5f5f64;line-height:1.7">
+        Unfortunately, we were unable to verify the payment for your
+        <strong style="color:#1c1c1c">${escapeHtml(order.product_name || 'equipment')}</strong> order, so it has been
+        <strong style="color:#1c1c1c">declined</strong>. No payment has been charged.
       </p>
-      <div style="margin:14px 0 0;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 18px">
-        <div style="font-size:11px;color:#b91c1c;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:4px;font-weight:700">Reason</div>
+      ${ticketCard({ label: 'Order ID', number: reference, status: STATUS, icon: '&#10005;' })}
+      <div style="margin:18px 0 4px;font-size:12px;font-weight:700;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Reason</div>
+      <div style="background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:14px 18px;margin:0 0 4px">
         <div style="font-size:14px;color:#7f1d1d;font-weight:600">${escapeHtml(declineReasonLabel(reason))}</div>
       </div>
-      ${referenceBox('Order ID', reference)}
-      ${statusChip(STATUS)}
-      <div style="margin:18px 0 4px;font-size:12px;font-weight:800;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Order summary</div>
+      <div style="margin:18px 0 4px;font-size:12px;font-weight:700;color:#1c1c1c;text-transform:uppercase;letter-spacing:0.06em">Order summary</div>
       ${summaryTable(rows)}
       <p style="margin:18px 0 0;font-size:14px;color:#444;line-height:1.7">
-        A PDF copy of your order has been attached to this email for your
-        records.
+        A <strong>PDF copy of your order</strong> has been attached to this
+        email for your records.
       </p>
       <table role="presentation" cellpadding="0" cellspacing="0" style="width:100%;margin:18px 0 0">
         <tr>

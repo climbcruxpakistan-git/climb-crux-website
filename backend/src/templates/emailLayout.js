@@ -102,11 +102,12 @@ export function referenceBox(label, value) {
 }
 
 /**
- * Dark "ticket" card carrying the booking number and its status pill.
- * Shared by the booking-approved and booking-declined emails so both read as
- * the same design; the status label/icon are parameterised.
+ * Dark "ticket" card carrying the reference number and its status pill.
+ * Shared by EVERY customer email (booking approved/declined, order
+ * confirmed/declined) so they all read as one design; the reference label,
+ * status, icon and pill colour are parameterised.
  */
-export function bookingTicket({ number, status = 'Confirmed', icon = '\u2713', pillColor = '#f36f21' }) {
+export function ticketCard({ label = 'Reference', number, status = 'Confirmed', icon = '\u2713', pillColor = '#f36f21' }) {
   const CARD = '#1f1f21'
   const PAGE = '#ffffff' // must equal the body background behind the card
   const H = 116          // ticket content height in px
@@ -115,9 +116,9 @@ export function bookingTicket({ number, status = 'Confirmed', icon = '\u2713', p
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" bgcolor="${CARD}"
          style="margin:22px 0 8px;${bg(CARD)};border-radius:14px;border-collapse:separate">
     <tr>
-      <!-- Left: booking number -->
+      <!-- Left: reference number -->
       <td class="tk-col" height="${H}" valign="middle" style="height:${H}px;padding:0 16px 0 24px;vertical-align:middle">
-        <div style="font-family:${FONT};font-size:11px;line-height:1.4;color:#9a9a9f;text-transform:uppercase;letter-spacing:0.22em;margin:0 0 8px;white-space:nowrap">Booking Number</div>
+        <div style="font-family:${FONT};font-size:11px;line-height:1.4;color:#9a9a9f;text-transform:uppercase;letter-spacing:0.22em;margin:0 0 8px;white-space:nowrap">${escapeHtml(label)}</div>
         <div class="tk-num" style="font-family:${FONT};font-size:32px;line-height:1.1;font-weight:700;letter-spacing:1px;color:#f36f21;white-space:nowrap">${escapeHtml(number)}</div>
       </td>
 
@@ -156,19 +157,30 @@ export function bookingTicket({ number, status = 'Confirmed', icon = '\u2713', p
   </table>`
 }
 
+/** Booking-number variant of ticketCard (booking approved / declined emails). */
+export function bookingTicket({ number, status = 'Confirmed', icon = '\u2713', pillColor = '#f36f21' }) {
+  return ticketCard({ label: 'Booking Number', number, status, icon, pillColor })
+}
+
 /**
- * Dark booking-number card with a split "PENDING | Payment verification" pill.
- * Used ONLY by the booking-request-received email.
+ * Dark reference card with a split "PENDING | Payment verification" pill.
+ * Used by the booking-request-received and order-payment-received emails.
  * (referenceBox/statusChip are untouched; other emails still use them.)
  */
-export function bookingRequestCard({ number }) {
+export function requestCard({
+  label = 'Booking Number',
+  number,
+  left = 'PENDING',
+  right = 'Payment verification',
+  leftColor = '#f5a623',
+}) {
   const CARD = '#1c1c1c'
   return `
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" bgcolor="${CARD}"
          style="margin:22px 0 8px;${bg(CARD)};border-radius:16px;border-collapse:separate">
     <tr>
       <td class="rq-pad" align="center" style="padding:28px 20px 0;text-align:center">
-        <div style="font-family:${FONT};font-size:11px;line-height:1.4;color:#9a9a9f;text-transform:uppercase;letter-spacing:0.3em">Booking Number</div>
+        <div style="font-family:${FONT};font-size:11px;line-height:1.4;color:#9a9a9f;text-transform:uppercase;letter-spacing:0.3em">${escapeHtml(label)}</div>
         <div class="rq-num" style="font-family:${FONT};font-size:34px;line-height:1.25;font-weight:700;letter-spacing:2px;color:#f36f21;margin-top:6px;white-space:nowrap">${escapeHtml(number)}</div>
       </td>
     </tr>
@@ -183,13 +195,18 @@ export function bookingRequestCard({ number }) {
       <td class="rq-pad" align="center" style="padding:18px 20px 28px;text-align:center">
         <table role="presentation" cellpadding="0" cellspacing="0" align="center" style="margin:0 auto;border-collapse:separate">
           <tr>
-            <td class="rq-p1" bgcolor="#f5a623" style="${bg('#f5a623')};border-radius:999px 0 0 999px;padding:9px 14px 9px 18px;font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.14em;color:#1c1c1c;white-space:nowrap">PENDING</td>
-            <td class="rq-p2" bgcolor="#2c2c30" style="${bg('#2c2c30')};border-radius:0 999px 999px 0;padding:9px 18px 9px 14px;font-family:${FONT};font-size:12px;font-weight:600;color:#ffffff;white-space:nowrap">Payment verification</td>
+            <td class="rq-p1" bgcolor="${leftColor}" style="${bg(leftColor)};border-radius:999px 0 0 999px;padding:9px 14px 9px 18px;font-family:${FONT};font-size:11px;font-weight:700;letter-spacing:0.14em;color:#1c1c1c;white-space:nowrap">${escapeHtml(left)}</td>
+            <td class="rq-p2" bgcolor="#2c2c30" style="${bg('#2c2c30')};border-radius:0 999px 999px 0;padding:9px 18px 9px 14px;font-family:${FONT};font-size:12px;font-weight:600;color:#ffffff;white-space:nowrap">${escapeHtml(right)}</td>
           </tr>
         </table>
       </td>
     </tr>
   </table>`
+}
+
+/** Booking-number variant of requestCard (booking-request-received email). */
+export function bookingRequestCard({ number }) {
+  return requestCard({ label: 'Booking Number', number })
 }
 
 /** Orange pill showing the booking/membership status. */
