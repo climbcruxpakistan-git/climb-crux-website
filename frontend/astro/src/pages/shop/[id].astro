@@ -69,7 +69,7 @@ if (product) {
     // Brand is what makes the MPN below meaningful to Google: the two are read
     // together as brand + part number when an item has no barcode.
     ...(product.brand?.trim() ? { brand: { '@type': 'Brand', name: product.brand.trim() } } : {}),
-    sku: product.sku || undefined,
+    sku: product.sku?.trim() || undefined,
     // Google product identifiers: barcode (UPC/EAN/JAN/ISBN), then the
     // manufacturer part number for gear sold without a barcode.
     gtin: product.gtin?.trim() || undefined,
@@ -82,7 +82,9 @@ if (product) {
       priceCurrency: 'PKR',
       price: product.price,
       availability: product.inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
-      itemCondition: productCondition ? CONDITION_SCHEMA_URL[productCondition] : undefined,
+      // Missing/unknown condition falls back to NewCondition rather than
+      // omitting the attribute, which Merchant Center requires.
+      itemCondition: (productCondition && CONDITION_SCHEMA_URL[productCondition]) || 'https://schema.org/NewCondition',
       priceValidUntil: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000).toISOString().split('T')[0],
     },
     ...(reviewData.total > 0 ? {
@@ -90,13 +92,6 @@ if (product) {
         '@type': 'AggregateRating',
         ratingValue: reviewData.avgRating,
         reviewCount: reviewData.total,
-      },
-    } : {}),
-    ...(product.shipping?.deliveryTime ? {
-      shippingDetails: {
-        '@type': 'OfferShippingDetails',
-        shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'PK' },
-        deliveryTime: product.shipping.deliveryTime,
       },
     } : {}),
   }

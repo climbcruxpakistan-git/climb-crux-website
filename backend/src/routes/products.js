@@ -28,6 +28,18 @@ function slugify(value) {
     .replace(/^-+|-+$/g, '')
 }
 
+/** Escape a value for literal use inside a RegExp. */
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+/** Case-insensitive check for an SKU owned by a different product. */
+async function skuTaken(sku, excludeId) {
+  const filter = { sku: { $regex: `^${escapeRegExp(sku)}$`, $options: 'i' } }
+  if (excludeId !== undefined) filter._id = { $ne: excludeId }
+  return !!(await Product.exists(filter))
+}
+
 const ALLOWED_CONDITIONS = new Set(['', 'Brand New', 'Almost New', 'Slightly Used', 'Used', 'Old'])
 function readCondition(body) {
   if (body.condition === undefined) return undefined
@@ -458,12 +470,20 @@ router.post('/', requireAdmin, async (req, res, next) => {
     if (!name || price === undefined) {
       return res.status(400).json({ error: 'Name and price are required' })
     }
+    // SKU is the Merchant Center product id, so it is required for every product.
+    const sku = String(req.body.sku || '').trim()
+    if (!sku) {
+      return res.status(400).json({ error: 'SKU is required' })
+    }
+    if (await skuTaken(sku)) {
+      return res.status(409).json({ error: `SKU "${sku}" is already used by another product` })
+    }
     const condition = readCondition(req.body)
     const product = await Product.create({
       name: req.body.name,
       slug: req.body.slug || slugify(req.body.name),
       brand: req.body.brand || '',
-      sku: req.body.sku || '',
+      sku,
       gtin: req.body.gtin || '',
       mpn: req.body.mpn || '',
       category: req.body.category || 'Uncategorized',
@@ -487,10 +507,11 @@ router.post('/', requireAdmin, async (req, res, next) => {
       seo: req.body.seo || {},
       tags: req.body.tags || [],
       featured: req.body.featured ?? false,
-      status: req.body.status || 'active',
+      status: req.body.status || 'draft',
     })
     res.status(201).json(product)
   } catch (err) {
+    if (err?.code === 11000) return res.status(409).json({ error: 'SKU already exists' })
     if (err?.status === 400) return res.status(400).json({ error: err.message })
     next(err)
   }
@@ -512,15 +533,25 @@ router.put('/:id', requireAdmin, async (req, res, next) => {
       'status',
       'featured', 'sortOrder',
     ]
+    // An update may omit SKU (leave it unchanged), but must never clear it.
+    const sku = req.body.sku === undefined ? undefined : String(req.body.sku || '').trim()
+    if (sku === '') {
+      return res.status(400).json({ error: 'SKU is required' })
+    }
+    if (sku !== undefined && await skuTaken(sku, req.params.id)) {
+      return res.status(409).json({ error: `SKU "${sku}" is already used by another product` })
+    }
     const condition = readCondition(req.body)
     for (const f of fields) {
       if (req.body[f] !== undefined) update[f] = req.body[f]
     }
+    if (sku !== undefined) update.sku = sku
     if (condition !== undefined) update.condition = condition
     const product = await Product.findByIdAndUpdate(req.params.id, update, { new: true, runValidators: true })
     if (!product) return res.status(404).json({ error: 'Not found' })
     res.json(product)
   } catch (err) {
+    if (err?.code === 11000) return res.status(409).json({ error: 'SKU already exists' })
     if (err?.status === 400) return res.status(400).json({ error: err.message })
     next(err)
   }
