@@ -306,17 +306,6 @@
   pointer-events: none;
 }
 
-/* Standing orange rail on the Vision & Mission card. */
-.tp-card--vision::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 4px;
-  background: var(--orange);
-}
-
 .tp-card--vision .tp-card-title { color: var(--orange-light); }
 
 .tp-card--vision .tp-text {
