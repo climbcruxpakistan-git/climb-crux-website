@@ -14,6 +14,11 @@ export default defineConfig({
   // own `prerender` value, so there is nothing to set here.
   // www is the canonical domain (canonical tags, sitemap and schema all use it).
   site: 'https://www.climbcruxpakistan.com',
+  // Bind the dev server to every interface. By default Vite listens on
+  // `localhost`, which on this machine resolves to IPv6 only ([::1]:4321), so
+  // browsers/proxies that reach 127.0.0.1 get "can't connect" for a server that
+  // is actually running.
+  server: { host: true },
   // One canonical URL shape per page: trailing slash. Every page is built as
   // /path/index.html, so `/path` and `/path/` used to both answer 200 with
   // identical HTML — two indexable URLs per page in Search Console.

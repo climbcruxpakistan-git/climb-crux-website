@@ -84,3 +84,265 @@
 .instructor-card:hover p {
   color: var(--chalk);
 }
+/* ======================= INSTRUCTOR PROFILE ======================= */
+
+/* Hero ------------------------------------------------------------------ */
+.tp-hero {
+  background: linear-gradient(135deg, var(--charcoal-deep), var(--charcoal));
+  color: var(--chalk);
+  position: relative;
+}
+
+.tp-hero .wrap {
+  padding-top: clamp(24px, 4vw, 44px);
+  padding-bottom: clamp(36px, 5vw, 60px);
+}
+
+.tp-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  color: var(--chalk-dim);
+  margin-bottom: clamp(20px, 3vw, 32px);
+  transition: color 0.2s ease;
+}
+
+.tp-back:hover { color: var(--orange-light); }
+
+.tp-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 300px) minmax(0, 1fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
+.tp-photo {
+  margin: 0;
+  position: relative;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--charcoal-deep);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(246, 242, 233, 0.12);
+}
+
+.tp-photo img {
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  display: block;
+}
+
+.tp-photo-empty {
+  width: 100%;
+  min-height: 360px;
+  height: 100%;
+  border-radius: 0;
+}
+
+.tp-name {
+  color: var(--chalk);
+  font-size: clamp(2rem, 4.4vw, 3.2rem);
+  margin: 0 0 8px;
+}
+
+.tp-role {
+  font-family: var(--font-display);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: clamp(0.92rem, 1.6vw, 1.08rem);
+  color: var(--orange-light);
+  margin: 0 0 18px;
+}
+
+.tp-bio {
+  color: #d3cec3;
+  font-size: 1.02rem;
+  line-height: 1.75;
+  max-width: 62ch;
+  margin: 0 0 26px;
+}
+
+.tp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.tp-chip-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0.68em 1.15em;
+  border: 1px solid rgba(246, 242, 233, 0.3);
+  border-radius: 999px;
+  color: var(--chalk);
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.tp-chip-link:hover {
+  border-color: var(--orange);
+  color: var(--orange-light);
+  background: rgba(243, 111, 33, 0.08);
+}
+
+/* Body ------------------------------------------------------------------ */
+.tp-body { background: var(--chalk); }
+
+/* Cards line up with the hero: same container, same left and right edges.
+   Vision & Mission and Certifications span the row; the two experience
+   cards share it so the text stays at a readable line length. */
+.tp-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+  min-width: 0;
+}
+
+.tp-card--vision,
+.tp-card--certs {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .tp-main { grid-template-columns: 1fr; }
+}
+
+.tp-card {
+  background: #fff;
+  border: 1px solid var(--chalk-dim);
+  border-radius: 14px;
+  padding: clamp(20px, 2.6vw, 32px);
+  box-shadow: 0 6px 24px rgba(56, 56, 57, 0.05);
+}
+
+.tp-card-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  color: var(--charcoal);
+  margin: 0 0 16px;
+}
+
+.tp-card--vision {
+  background: linear-gradient(135deg, var(--charcoal), var(--charcoal-deep));
+  border-color: transparent;
+  box-shadow: 0 18px 44px rgba(32, 31, 33, 0.22);
+  position: relative;
+  overflow: hidden;
+}
+
+.tp-card--vision::before {
+  content: '“';
+  position: absolute;
+  top: -18px;
+  right: 18px;
+  font-family: var(--font-display);
+  font-size: 7rem;
+  line-height: 1;
+  color: rgba(243, 111, 33, 0.18);
+  pointer-events: none;
+}
+
+.tp-card--vision .tp-card-title { color: var(--orange-light); }
+
+.tp-card--vision .tp-text {
+  color: #e8e3d8;
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+
+.tp-text {
+  color: var(--stone-dark);
+  font-size: 0.97rem;
+  line-height: 1.75;
+  margin: 0 0 0.85em;
+  max-width: 72ch;
+}
+
+.tp-text:last-child { margin-bottom: 0; }
+
+.tp-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.tp-list + .tp-list { margin-top: 12px; }
+
+.tp-list li {
+  position: relative;
+  padding-left: 22px;
+  color: var(--stone-dark);
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.tp-list li::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: 0.5em;
+  width: 8px;
+  height: 8px;
+  background: var(--orange);
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.tp-card--vision .tp-list li { color: #e8e3d8; }
+
+/* One certification per line. */
+.tp-certs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tp-cert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--chalk);
+  border: 1px solid var(--chalk-dim);
+  border-radius: 10px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  color: var(--charcoal);
+}
+
+.tp-cert svg { color: var(--orange); flex-shrink: 0; margin-top: 3px; }
+
+/* Responsive ------------------------------------------------------------ */
+@media (max-width: 760px) {
+  .tp-hero-grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+  .tp-photo { max-width: 260px; }
+  .tp-bio { font-size: 0.96rem; }
+  .tp-photo-empty { min-height: 260px; }
+}
+
+@media (max-width: 480px) {
+  .tp-card { padding: 18px 16px; }
+  .tp-cert { font-size: 0.8rem; padding: 8px 11px; }
+  .tp-card--vision .tp-text { font-size: 0.98rem; }
+}
