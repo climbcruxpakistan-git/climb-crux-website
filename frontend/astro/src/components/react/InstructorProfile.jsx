@@ -61,8 +61,8 @@ const ArrowLeft = () => (
 )
 
 const CheckIcon = () => (
-  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M20 6L9 17l-5-5" />
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" />
   </svg>
 )
 
@@ -204,7 +204,10 @@ export default function InstructorProfile({ id, initialInstructor }) {
                 <h2 className="tp-card-title">Certifications</h2>
                 <ul className="tp-certs">
                   {certifications.map((cert, i) => (
-                    <li className="tp-cert" key={i}><CheckIcon /> {cert}</li>
+                    <li className="tp-cert" key={i}>
+                      <span className="tp-cert-tick"><CheckIcon /></span>
+                      {cert}
+                    </li>
                   ))}
                 </ul>
               </article>
